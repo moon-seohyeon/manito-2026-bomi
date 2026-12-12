@@ -803,8 +803,8 @@ function feedHtml(){
     .sort((p, q) => (q.time?.toDate?.() || Date.now()) - (p.time?.toDate?.() || Date.now()));
   if (!list.length) return `<li class="sub" style="justify-content:center">아직 소식이 없어요</li>`;
   return list.map(x => x.k === 'd'
-    ? `<li><span class="ic">📮</span><div style="flex:1"><b>${esc(x.to)}</b> 님에게 무언가 도착했어요!<div>내용 : ${esc(x.where)}</div><div class="tm">${timeAgo(x.time)}</div></div></li>`
-    : `<li><span class="ic">🎁</span><div style="flex:1"><b>${esc(x.name)}</b> 님이 받았어요!<div>"${esc(x.what || '')}"</div><div class="tm">${timeAgo(x.time)}${x.name === S.me ? ` · <button class="del" data-delrecv="${x.id}" style="color:var(--red);font-size:12px">삭제</button>` : ''}</div></div></li>`).join('');
+    ? `<li><span class="ic">📮</span><div style="flex:1"><b>${esc(x.to)}</b> 님에게 무언가 도착했어요!<div>내용 : ${esc(x.where)}</div><div class="tm">${timeAgo(x.time)}${(x.uid && x.uid === S.user?.uid) || S.isAdmin ? ` · <button class="del" data-deldrop="${x.id}" style="color:var(--red);font-size:12px">삭제</button>` : ''}</div></div></li>`
+    : `<li><span class="ic">🎁</span><div style="flex:1"><b>${esc(x.name)}</b> 님이 받았어요!<div>"${esc(x.what || '')}"</div><div class="tm">${timeAgo(x.time)}${x.name === S.me || S.isAdmin ? ` · <button class="del" data-delrecv="${x.id}" style="color:var(--red);font-size:12px">삭제</button>` : ''}</div></div></li>`).join('');
 }
 function viewPlaza(){
   const r = S.cfg.round; const names = NAMES;
@@ -854,7 +854,7 @@ function openDrop(){
 async function sendDrop(){
   const where = ($('#dropWhere')?.value || '').trim();
   if (!where) return toast('내용을 적어 주세요');
-  try { await addDoc(collection(db, 'drops'), { to: S.secret.target, where, time: serverTimestamp() }); closeModal(); toast('배달 알림을 올렸어요 📮'); }
+  try { await addDoc(collection(db, 'drops'), { to: S.secret.target, where, uid: S.user.uid, time: serverTimestamp() }); closeModal(); toast('배달 알림을 올렸어요 📮'); }
   catch (e) { toast(errMsg(e)); }
 }
 async function sendRecv(){
@@ -1067,6 +1067,7 @@ document.addEventListener('click', async e => {
   if (t.id === 'dropBtn') return openDrop();
   if (t.id === 'dropSend') return sendDrop();
   if (d.delrecv) { if (confirm('이 알림을 지울까요?')) deleteDoc(doc(db, 'received', d.delrecv)).catch(err => toast(errMsg(err))); return; }
+  if (d.deldrop) { if (confirm('이 배달 알림을 지울까요?')) deleteDoc(doc(db, 'drops', d.deldrop)).catch(err => toast(errMsg(err))); return; }
   if (t.id === 'nickBtn') return setNick();
   if (t.id === 'gbBtn') return postBoard(t);
 });
