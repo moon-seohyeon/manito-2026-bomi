@@ -584,6 +584,8 @@ async function onCfg(){
 }
 
 let animating = false, tapOpen = false;
+// 게임 회차 번호 : 설정 문서에 없으면 내 배정 정보의 번호를 써요
+function curRound(){ return S.cfg?.round ?? S.secret?.round ?? 0; }
 function seenKey(){ return 'manito_opened_' + (S.cfg?.round || 0); }
 function seen(){ try { return localStorage.getItem(seenKey()) === '1'; } catch (e) { return true; } }
 function markSeen(){ try { localStorage.setItem(seenKey(), '1'); } catch (e) {} }
@@ -738,7 +740,7 @@ function viewMy(){
 }
 
 async function saveStatus(){
-  const r = S.cfg.round;
+  const r = curRound();
   await setDoc(doc(db, 'status', S.me), { main: S.status.main, sub: S.status.sub, memo: S.status.memo, round: r });
   await setDoc(doc(db, 'progress', S.secret.target), { pct: pctOf(S.status), round: r });
 }
@@ -762,7 +764,7 @@ async function saveMemo(i){
 }
 async function saveGuess(n){
   if (gameOver()) return toast('게임이 끝났어요 🎄');
-  try { await setDoc(doc(db, 'guesses', S.me), { guess: n, round: S.cfg.round }); S.guess = n; renderView(); toast(`추측 저장 : ${n} 🕵️`); }
+  try { await setDoc(doc(db, 'guesses', S.me), { guess: n, round: curRound() }); S.guess = n; renderView(); toast(`추측 저장 : ${n} 🕵️`); }
   catch (e) { toast(errMsg(e)); }
 }
 function showRules(){
@@ -789,7 +791,7 @@ function showRules(){
 
 /* ════════ 2. 광장 ════════ */
 function plazaRowsHtml(){
-  const r = S.cfg.round; const names = [...NAMES].sort(koSort);
+  const r = curRound(); const names = [...NAMES].sort(koSort);
   const rows = names.map(n => { const p = S.progress[n]; return { n, pct: p && p.round === r ? (p.pct || 0) : 0 }; });
   const top = Math.max(0, ...rows.map(x => x.pct));
   const avg = rows.length ? Math.round(rows.reduce((a, x) => a + x.pct, 0) / rows.length) : 0;
@@ -807,7 +809,7 @@ function feedHtml(){
     : `<li><span class="ic">🎁</span><div style="flex:1"><b>${esc(x.name)}</b> 님이 받았어요!<div>"${esc(x.what || '')}"</div><div class="tm">${timeAgo(x.time)}${x.name === S.me || S.isAdmin ? ` · <button class="del" data-delrecv="${x.id}" style="color:var(--red);font-size:12px">삭제</button>` : ''}</div></div></li>`).join('');
 }
 function viewPlaza(){
-  const r = S.cfg.round; const names = NAMES;
+  const r = curRound(); const names = NAMES;
   const avg = names.length ? Math.round(names.reduce((a, n) => { const p = S.progress[n]; return a + (p && p.round === r ? (p.pct || 0) : 0); }, 0) / names.length) : 0;
   return `
     <div class="card stitch center"><div class="eyebrow">Countdown to Christmas</div>
